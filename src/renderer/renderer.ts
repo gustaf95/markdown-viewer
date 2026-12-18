@@ -1,5 +1,6 @@
 import { renderMarkdown } from './markdown';
 import { createEditor, EditorHandle } from './editor';
+import { createFindBar } from './find';
 import { buildDocModel } from './docmodel';
 import { docxToDocModel } from './import-docx';
 import { hwpxToDocModel } from './import-hwpx';
@@ -61,6 +62,21 @@ let printing = false;
 /** 내보내기(저장 대화상자 + 변환)가 진행 중인 동안 중복 요청을 막는다 */
 let exporting = false;
 let importing = false;
+
+// ---------------------------------------------------------------------------
+// 찾기 / 바꾸기 (Ctrl+F / Ctrl+R)
+// ---------------------------------------------------------------------------
+const findBar = createFindBar({
+  mode: () => (editMode ? 'edit' : currentFile ? 'view' : 'none'),
+  content,
+  viewport,
+  editorView: () => editorHandle?.getView() ?? null,
+  enterEditMode: async () => {
+    await enterEditMode();
+    return editMode && editorHandle !== null;
+  },
+  toast: (message) => showToast(message),
+});
 
 function setDirty(next: boolean): void {
   if (dirty === next) return;
@@ -153,7 +169,14 @@ async function enterEditMode(): Promise<void> {
   editButton.title = '보기 모드로 전환 (Ctrl+E)';
   saveButton.hidden = false;
   try {
-    editorHandle = await createEditor(editorEl, source, currentFile.dirUrl, () => setDirty(true));
+    editorHandle = await createEditor(
+      editorEl,
+      source,
+      currentFile.dirUrl,
+      () => setDirty(true),
+      () => findBar.refresh(),
+    );
+    findBar.refresh();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     showToast(`편집기를 열지 못했습니다: ${msg}`, 5000);
@@ -177,6 +200,8 @@ async function exitEditMode(rerender = true): Promise<void> {
   saveButton.hidden = true;
   if (rerender && currentFile && draftMarkdown !== null) {
     renderDocument({ ...currentFile, content: draftMarkdown, reason: 'reload' }, { keepDraft: true });
+  } else {
+    findBar.refresh();
   }
 }
 
@@ -387,6 +412,7 @@ function renderDocument(payload: FileOpenedPayload, opts?: { keepDraft?: boolean
     statusUpdated.textContent = `업데이트 ${formatTime(payload.updatedAt)}`;
 
     viewport.scrollTop = keepScroll ? prevScrollTop : 0;
+    findBar.refresh(); // 다시 그린 본문 기준으로 검색 결과 갱신
     if (payload.reason === 'watch') showToast('파일 변경이 감지되어 새로고침했습니다.');
   }, 15);
 }
@@ -486,11 +512,11 @@ window.addEventListener('drop', (ev) => {
   if (p) void mdv.openPath(p);
 });
 
-// 키보드 단축키 보강 (메뉴 액셀러레이터 + 숫자패드/Ctrl+R/Ctrl+휠)
+// 키보드 단축키 보강 (메뉴 액셀러레이터 + 숫자패드/Ctrl+휠)
+// Ctrl+R은 '바꾸기'(편집 메뉴 액셀러레이터)로 쓰므로 새로고침은 F5만 남긴다
 window.addEventListener('keydown', (ev) => {
   if (ev.ctrlKey && !ev.shiftKey && !ev.altKey) {
-    if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); void mdv.reload(); }
-    else if (ev.key === '+' || ev.code === 'NumpadAdd') { ev.preventDefault(); applyZoom(zoom + ZOOM_STEP); }
+    if (ev.key === '+' || ev.code === 'NumpadAdd') { ev.preventDefault(); applyZoom(zoom + ZOOM_STEP); }
     else if (ev.key === '-' || ev.code === 'NumpadSubtract') { ev.preventDefault(); applyZoom(zoom - ZOOM_STEP); }
     else if (ev.code === 'Numpad0') { ev.preventDefault(); applyZoom(100); }
   }
@@ -543,6 +569,8 @@ mdv.onCommand((cmd) => {
     case 'export-hwpx': void exportDocument('hwpx'); break;
     case 'import-docx': void importDocument('docx'); break;
     case 'import-hwpx': void importDocument('hwpx'); break;
+    case 'find': void findBar.open(false); break;
+    case 'replace': void findBar.open(true); break;
     case 'save-close':
       void saveDocument().then((ok) => mdv.resolveClose(ok ? 'close' : 'cancel'));
       break;

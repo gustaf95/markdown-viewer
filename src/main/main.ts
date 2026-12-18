@@ -276,6 +276,21 @@ function rebuildMenu(): void {
       ],
     },
     {
+      label: '편집',
+      submenu: [
+        { label: '실행 취소', accelerator: 'CmdOrCtrl+Z', role: 'undo' },
+        { label: '다시 실행', accelerator: 'CmdOrCtrl+Y', role: 'redo' },
+        { type: 'separator' },
+        { label: '잘라내기', accelerator: 'CmdOrCtrl+X', role: 'cut' },
+        { label: '복사', accelerator: 'CmdOrCtrl+C', role: 'copy' },
+        { label: '붙여넣기', accelerator: 'CmdOrCtrl+V', role: 'paste' },
+        { label: '모두 선택', accelerator: 'CmdOrCtrl+A', role: 'selectAll' },
+        { type: 'separator' },
+        { label: '찾기...', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('find') },
+        { label: '바꾸기...', accelerator: 'CmdOrCtrl+R', click: () => sendCommand('replace') },
+      ],
+    },
+    {
       label: '보기',
       submenu: [
         { label: '확대', accelerator: 'CmdOrCtrl+=', click: () => sendCommand('zoom-in') },
@@ -333,6 +348,21 @@ function createWindow(): void {
   mainWindow.webContents.on('will-navigate', (event, url) => {
     event.preventDefault();
     if (/^https?:/i.test(url)) void shell.openExternal(url);
+  });
+
+  // 마우스 오른쪽 버튼 메뉴: 잘라내기/복사/붙여넣기 (가능한 항목만 활성화)
+  mainWindow.webContents.on('context-menu', (_event, params) => {
+    const flags = params.editFlags;
+    const items: MenuItemConstructorOptions[] = [
+      { label: '잘라내기', role: 'cut', enabled: params.isEditable && flags.canCut },
+      { label: '복사', role: 'copy', enabled: flags.canCopy },
+      { label: '붙여넣기', role: 'paste', enabled: params.isEditable && flags.canPaste },
+      { type: 'separator' },
+      { label: '모두 선택', role: 'selectAll' },
+      { type: 'separator' },
+      { label: '찾기...', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('find') },
+    ];
+    Menu.buildFromTemplate(items).popup({ window: mainWindow ?? undefined });
   });
 
   // 저장되지 않은 변경이 있으면 닫기 전에 확인

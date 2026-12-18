@@ -319,6 +319,68 @@ body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------------- 찾기 / 바꾸기 ---------------- */
+#find-bar {
+  position: fixed;
+  top: 48px;
+  right: 24px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--toolbar-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+#find-bar[hidden], #replace-row[hidden] { display: none; }
+
+#find-bar .find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#find-bar input {
+  width: 220px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+#find-bar input:focus { outline: none; border-color: var(--accent); }
+
+#find-bar button {
+  font-family: var(--font-body);
+  font-size: 13px;
+  min-width: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+#find-bar button:hover { border-color: var(--accent); color: var(--accent); }
+#find-bar button.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+#find-count {
+  min-width: 64px;
+  text-align: center;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+#find-count.none { color: var(--error); }
+
+::highlight(mdv-find) { background-color: rgba(255, 200, 0, 0.4); }
+::highlight(mdv-find-current) { background-color: #ff9632; color: #000; }
+
 #toast {
   position: fixed;
   bottom: 48px;
@@ -400,6 +462,7 @@ body {
   #statusbar,
   #loading,
   #toast,
+  #find-bar,
   #empty-state,
   #editor,
   .copy-btn {

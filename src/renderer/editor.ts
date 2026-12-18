@@ -1,5 +1,7 @@
 import { Crepe } from '@milkdown/crepe';
 import '@milkdown/crepe/theme/common/style.css';
+import { editorViewCtx } from '@milkdown/kit/core';
+import type { EditorView } from '@milkdown/kit/prose/view';
 
 /**
  * Typora식 WYSIWYG 편집기 (Milkdown Crepe, ProseMirror 기반)
@@ -12,6 +14,8 @@ import '@milkdown/crepe/theme/common/style.css';
  */
 export interface EditorHandle {
   getMarkdown(): string;
+  /** ProseMirror 뷰 — 찾기/바꾸기가 문서를 직접 검색·수정할 때 쓴다 */
+  getView(): EditorView;
   destroy(): Promise<void>;
 }
 
@@ -22,6 +26,8 @@ export async function createEditor(
   markdown: string,
   baseDirUrl: string | null,
   onChange: () => void,
+  /** 문서가 바뀔 때마다 호출 — 찾기 결과(하이라이트 위치) 갱신용 */
+  onDocUpdate?: () => void,
 ): Promise<EditorHandle> {
   let armed = false; // create 직후 발생하는 초기 markdownUpdated는 무시
 
@@ -52,6 +58,7 @@ export async function createEditor(
     listener.markdownUpdated((_ctx, next, prev) => {
       if (armed && next !== prev) onChange();
     });
+    listener.updated(() => onDocUpdate?.());
   });
 
   await crepe.create();
@@ -59,6 +66,7 @@ export async function createEditor(
 
   return {
     getMarkdown: () => crepe.getMarkdown(),
+    getView: () => crepe.editor.action((ctx) => ctx.get(editorViewCtx)),
     destroy: async () => { await crepe.destroy(); },
   };
 }

@@ -36,7 +36,9 @@ export type AppCommand =
   | 'export-docx'
   | 'export-hwpx'
   | 'import-docx'
-  | 'import-hwpx';
+  | 'import-hwpx'
+  | 'find'
+  | 'replace';
 
 /** 파일 저장 결과 */
 export interface SaveResult {

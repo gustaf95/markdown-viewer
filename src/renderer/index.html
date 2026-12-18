@@ -43,6 +43,22 @@
     <div id="editor" hidden></div>
   </main>
 
+  <div id="find-bar" role="search" hidden>
+    <div class="find-row">
+      <input id="find-input" type="text" placeholder="찾기" spellcheck="false" aria-label="찾을 내용" />
+      <span id="find-count" aria-live="polite"></span>
+      <button id="find-case" title="대/소문자 구분" aria-pressed="false">Aa</button>
+      <button id="find-prev" title="이전 항목 (Shift+Enter)">↑</button>
+      <button id="find-next" title="다음 항목 (Enter)">↓</button>
+      <button id="find-close" title="닫기 (Esc)">✕</button>
+    </div>
+    <div class="find-row" id="replace-row" hidden>
+      <input id="replace-input" type="text" placeholder="바꿀 내용" spellcheck="false" aria-label="바꿀 내용" />
+      <button id="replace-one" title="현재 항목 바꾸기 (Enter)">바꾸기</button>
+      <button id="replace-all" title="모두 바꾸기 (Ctrl+Enter)">모두 바꾸기</button>
+    </div>
+  </div>
+
   <div id="loading" hidden><div class="spinner"></div><span>렌더링 중...</span></div>
   <div id="toast" hidden></div>
 
